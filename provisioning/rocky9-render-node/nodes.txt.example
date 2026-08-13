@@ -1,0 +1,18 @@
+# Render nodes voor rollout.sh - een hostname of IP per regel.
+# Regels met # en lege regels worden genegeerd.
+#
+# Kopieer naar nodes.txt en pas aan.
+#
+# Tip: rol nooit in een keer naar alle 9 uit. Eerst een dry-run over de hele
+# lijst, dan een echte run op een enkele node, die verifieren, en pas daarna
+# de rest.
+
+render01.flow.local
+render02.flow.local
+render03.flow.local
+render04.flow.local
+render05.flow.local
+render06.flow.local
+render07.flow.local
+render08.flow.local
+render09.flow.local

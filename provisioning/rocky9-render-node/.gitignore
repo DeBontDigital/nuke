@@ -1,0 +1,15 @@
+# Bevat wachtwoorden (AD join, SMB, Deadline proxy cert) - nooit committen.
+node-config.env
+.env
+
+# Interne hostnames van de farm.
+nodes.txt
+
+# Rollout- en installatielogs.
+logs/
+*.log
+
+# Installers die lokaal zijn neergezet om te testen.
+*.tgz
+*.run
+*.pfx

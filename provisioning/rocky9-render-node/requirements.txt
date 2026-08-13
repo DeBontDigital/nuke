@@ -1,0 +1,38 @@
+# Pipeline-Python op de render node (venv op PYTHON_VENV_PATH).
+#
+# Dit is NIET de Python die in Nuke zit. Nuke draait zijn eigen
+# geinterpreteerde Python; deze venv is voor farm-scripts, ingest, QC en
+# monitoring die buiten Nuke om draaien.
+#
+# Versies zijn bewust op minor-niveau vastgezet: een render farm wil je
+# reproduceerbaar hebben, niet "wat er die dag op PyPI stond".
+
+# Basis
+requests~=2.32
+urllib3~=2.2
+PyYAML~=6.0
+python-dotenv~=1.0
+packaging~=24.1
+
+# Systeem en processen (Deadline-scripts, disk checks, watchdogs)
+psutil~=6.0
+
+# Beeld- en timing-gereedschap
+OpenTimelineIO~=0.17
+numpy~=1.26
+
+# Logging en CLI
+rich~=13.7
+click~=8.1
+
+# Development (alleen relevant als je op de node ontwikkelt of test)
+ruff~=0.6
+pytest~=8.3
+
+# ShotGrid API
+#
+# Let op: shotgun_api3 wordt door Autodesk primair via GitHub gedistribueerd,
+# niet betrouwbaar via PyPI. Zet de regel hieronder aan zodra is vastgesteld
+# welke versie de pipeline gebruikt en of de nodes bij github.com mogen:
+#
+# git+https://github.com/shotgunsoftware/python-api.git@v3.8.3#egg=shotgun_api3
