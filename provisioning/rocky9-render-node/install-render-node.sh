@@ -317,6 +317,7 @@ load_config() {
   : "${INSTALL_MEDIA_TOOLS:=true}"
   : "${PYTHON_VENV_PATH:=/opt/flow/venv}"
   : "${PYTHON_VERSION:=3.11}"
+  : "${PYTHON_SET_DEFAULT:=true}"
 
   declare -p NFS_MOUNTS &>/dev/null || NFS_MOUNTS=()
 
@@ -742,10 +743,15 @@ ${ocio_line}
 # Qt op een node zonder scherm: voorkomt dat nuke -t alsnog een display zoekt.
 export QT_QPA_PLATFORM="\${QT_QPA_PLATFORM:-offscreen}"
 
-# Pipeline Python (los van de Python in Nuke).
+# Pipeline Python ${PYTHON_VERSION}. De venv staat voor /usr/bin op PATH, dus
+# python en python3 zijn hier ${PYTHON_VERSION} - dezelfde versie die Nuke
+# intern draait. /usr/bin/python3 blijft de systeem-Python van Rocky 9.
 export FLOW_PYTHON="${PYTHON_VENV_PATH}/bin/python"
 
-export PATH="${NUKE_PREFIX}/nuke-current:\$PATH"
+# Renderlogs in Deadline lopen anders een buffer achter.
+export PYTHONUNBUFFERED=1
+
+export PATH="${PYTHON_VENV_PATH}/bin:${NUKE_PREFIX}/nuke-current:\$PATH"
 PROFILE
 
   # Deadline start als daemon en leest /etc/profile.d niet altijd; dezelfde
@@ -759,6 +765,8 @@ NUKE_DISK_CACHE=${NUKE_DISK_CACHE}
 NUKE_PATH=${NUKE_PATH_EXTRA}
 OCIO=${OCIO_CONFIG}
 QT_QPA_PLATFORM=offscreen
+FLOW_PYTHON=${PYTHON_VENV_PATH}/bin/python
+PYTHONUNBUFFERED=1
 ENVFILE
 }
 
@@ -859,6 +867,24 @@ phase_python() {
   fi
 
   run chown -R root:"$RENDER_GROUP" "$PYTHON_VENV_PATH"
+
+  [[ ${PYTHON_SET_DEFAULT,,} == true ]] || {
+    log_info "PYTHON_SET_DEFAULT=false - python3 blijft de systeem-Python"
+    return 0
+  }
+
+  # python en python3 wijzen naar de venv, via /usr/local/bin. Dat staat op
+  # RHEL/Rocky voor /usr/bin in de default PATH van zowel logins als systemd
+  # services, dus ook Deadline-jobs pakken hiermee ${PYTHON_VERSION} op.
+  #
+  # /usr/bin/python3 blijft bewust de systeem-Python 3.9: dnf en een reeks
+  # RHEL-tools hebben #!/usr/bin/python3 hardcoded in hun shebang. Die
+  # symlink omzetten (of 'alternatives --set python3') sloopt dnf, en dan
+  # sta je op een node die je niet meer kunt repareren zonder rescue.
+  log_step "python${PYTHON_VERSION} als default via /usr/local/bin"
+  run ln -sfn "${PYTHON_VENV_PATH}/bin/python" /usr/local/bin/python
+  run ln -sfn "${PYTHON_VENV_PATH}/bin/python" /usr/local/bin/python3
+  run ln -sfn "${PYTHON_VENV_PATH}/bin/pip" /usr/local/bin/pip3
 }
 
 # ---------------------------------------------------------------------------

@@ -74,9 +74,27 @@ interactief, faalt op de farm").
 service onder het render-account, connectie naar de repository (direct
 mount) of via een Remote Connection Server.
 
-**Python** - `python3.11` plus een venv op `/opt/flow/venv` voor
-pipeline-scripts, los van de Python in Nuke. Pakketten in
-`requirements.txt`.
+**Python 3.11** - de werk-Python op deze nodes, en dezelfde versie die Nuke
+15-17 intern draait (VFX Reference Platform CY2024-CY2026), zodat
+pipeline-code ongewijzigd draait in `nuke -t` en standalone. Rocky 9 levert
+zelf 3.9; 3.11 komt uit de AppStream als `python3.11` en krijgt een venv op
+`/opt/flow/venv` met de pakketten uit `requirements.txt`.
+
+`python` en `python3` wijzen op de node naar die venv via symlinks in
+`/usr/local/bin`. Dat pad staat op RHEL/Rocky voor `/usr/bin` in de default
+PATH van zowel logins als systemd services, dus ook Deadline-jobs pakken
+vanzelf 3.11 op, zonder dat elk script het volledige venv-pad hoeft te
+kennen.
+
+Wat bewust *niet* gebeurt: `/usr/bin/python3` blijft de systeem-Python 3.9.
+`dnf` en een reeks RHEL-tools hebben `#!/usr/bin/python3` hardcoded in hun
+shebang. Die symlink omzetten of `alternatives --set python3` gebruiken
+sloopt `dnf`, en dan sta je op een node die je niet meer kunt repareren
+zonder rescue. `verify-node.sh` controleert beide kanten: dat `python3`
+3.11 is en dat `/usr/bin/python3` nog 3.9 is met een werkende dnf-module.
+
+Zet `PYTHON_SET_DEFAULT="false"` als jullie liever overal expliciet
+`$FLOW_PYTHON` aanroepen.
 
 **Monitoring** - `node_exporter` op poort 9100, alleen open voor
 `MONITORING_ALLOW_CIDR`. Journald op persistent met 2G retentie, zodat je

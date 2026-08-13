@@ -31,6 +31,8 @@ source "$CONFIG_FILE"
 : "${NUKE_PREFIX:=/opt}"
 : "${DEADLINE_PREFIX:=/opt/Thinkbox/Deadline10}"
 : "${PYTHON_VENV_PATH:=/opt/flow/venv}"
+: "${PYTHON_VERSION:=3.11}"
+: "${PYTHON_SET_DEFAULT:=true}"
 : "${FOUNDRY_LICENSE_SERVER:=}"
 : "${NODE_EXPORTER_ENABLED:=true}"
 declare -p NFS_MOUNTS &>/dev/null || NFS_MOUNTS=()
@@ -122,6 +124,33 @@ port_listening() {
   ss -ltn 2>/dev/null | grep -q ":$1 " || { printf 'poort %s luistert niet' "$1"; return 1; }
 }
 
+venv_version_ok() {
+  local py="${PYTHON_VENV_PATH}/bin/python" out
+  [[ -x $py ]] || { printf 'venv ontbreekt: %s' "$py"; return 1; }
+  out=$("$py" --version 2>&1)
+  [[ $out == "Python ${PYTHON_VERSION}."* ]] || { printf 'venv draait %s' "$out"; return 1; }
+  printf '%s' "$out"
+}
+
+# python3 zoals een gebruiker of Deadline-job hem via PATH vindt.
+default_python_ok() {
+  local out
+  out=$(python3 --version 2>&1)
+  [[ $out == "Python ${PYTHON_VERSION}."* ]] || {
+    printf '%s (via %s)' "$out" "$(command -v python3)"; return 1; }
+  printf '%s via %s' "$out" "$(command -v python3)"
+}
+
+# /usr/bin/python3 moet de systeem-Python blijven, anders werkt dnf niet meer.
+system_python_ok() {
+  local out
+  out=$(/usr/bin/python3 --version 2>&1)
+  [[ $out == "Python 3.9."* ]] || { printf 'onverwacht: %s' "$out"; return 1; }
+  /usr/bin/python3 -c 'import dnf' 2>/dev/null || {
+    printf '%s maar de dnf-module is niet importeerbaar' "$out"; return 1; }
+  printf '%s' "$out"
+}
+
 # --- checks -----------------------------------------------------------------
 
 printf '\nHealth check %s  (%s)\n\n' "$(hostname -f 2>/dev/null || hostname)" "$(date '+%F %T')"
@@ -159,7 +188,11 @@ else
 fi
 
 printf '\nPython\n'
-check "pipeline venv"                  "${PYTHON_VENV_PATH}/bin/python" --version
+check "pipeline venv ${PYTHON_VERSION}"  venv_version_ok
+if [[ ${PYTHON_SET_DEFAULT,,} == true ]]; then
+  check "python3 is ${PYTHON_VERSION}"   default_python_ok
+fi
+check "systeem-python 3.9 intact (dnf)"  system_python_ok
 
 printf '\nMonitoring\n'
 if [[ ${NODE_EXPORTER_ENABLED,,} == true ]]; then
